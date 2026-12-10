@@ -204,6 +204,20 @@ textarea.inp{min-height:80px;resize:vertical}
 .dos.op .tx{opacity:.75}
 .dos .btn{margin-top:0;flex:none}
 details summary{cursor:pointer;font-weight:600}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:.8vh 1.2vw;width:min(90vw,1600px);text-align:left;font-size:clamp(10px,.95vw,18px);line-height:1.35}
+.rules div{background:var(--glass);border-radius:14px;padding:.9vh .9vw;display:flex;gap:.6vw;align-items:flex-start}
+.rules b{font-size:1.4em;line-height:1}
+.shc .tr.ct{color:var(--acc)}
+.fx{display:inline-block;font-weight:800;border-radius:99px;padding:.8vh 1.6vw;font-size:clamp(14px,1.6vw,30px)}
+.fx.good{background:var(--ok);color:#fff}.fx.bad{background:var(--acc2);color:#fff}
+.pkopen{display:flex;align-items:center;gap:3vw;animation:pop .6s both}
+.bigbox{font-size:clamp(90px,12vw,220px);animation:pulse 1.6s 2}
+.pkcard{display:flex;flex-direction:column;gap:1.5vh;align-items:flex-start;text-align:left;max-width:55vw}
+.crres{display:flex;align-items:center;gap:2vw;background:var(--glass);border:3px solid var(--ok);border-radius:24px;padding:2vh 2vw;text-align:left;max-width:85vw;animation:pop .5s both}
+.crres.bad{border-color:var(--acc2)}
+.crres b{font-size:clamp(16px,1.8vw,34px)}.crres p{font-size:clamp(12px,1.3vw,24px);margin-top:.6vh}
+.rolec .tr{margin-top:.5vh}
+.epir .tot{border-top:1px solid rgba(255,255,255,.25);padding-top:.6vh;font-size:1.2em}
 </style>
 </head>
 <body>
@@ -217,7 +231,7 @@ details summary{cursor:pointer;font-weight:600}
    Гра = список етапів з аркуша «Етапи» таблиці. Кожен етап — готовий блок (див. BLOCKS нижче).
    Стан гри живе у Firebase (відсік ROOT). Тексти, музика, журнали — у таблиці через Apps Script. */
 const API = "https://script.google.com/macros/s/AKfycbxnTbD8tpjr6YFlDAo5BYxUt-jgfAuHPWVHKibckn3MlJTKCVWtTAPQbsleWv_WZEWl/exec";                // адреса Apps Script (таблиця); у тесті — 'MOCK'
-const BUILD = '1796896681602';          // мітка збірки: сторінка сама перевіряє, чи на сайті вже новіша версія
+const BUILD = '1796901543609';          // мітка збірки: сторінка сама перевіряє, чи на сайті вже новіша версія
 const FB = {"apiKey":"AIzaSyDePWs_XcksqmA2XAfi94u4xE_zVQJUTyA","authDomain":"valid-complex-494210-i3.firebaseapp.com","databaseURL":"https://valid-complex-494210-i3-default-rtdb.europe-west1.firebasedatabase.app","projectId":"valid-complex-494210-i3","storageBucket":"valid-complex-494210-i3.firebasestorage.app","messagingSenderId":"830130192536","appId":"1:830130192536:web:40c9929a94559d6e4310ed"};           // налаштування Firebase
 const ROOT = 'shuttle/';           // відсік цієї гри в базі Firebase
 if (API !== 'MOCK') setInterval(async () => { try { const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([0-9]+)'/); if (m && m[1] !== BUILD) { toast('🔄 Є нова версія гри — оновлюю…'); setTimeout(() => location.reload(), 1500); } } catch (e) {} }, 60000);
@@ -418,7 +432,7 @@ function brain() {
   }
 }
 /* Тестові гравці відповідають самі (трохи згодом і випадково) */
-const BOT_WORDS = ['дружні', 'веселі', 'сміливі', 'креативні', 'швидкі', 'надійні', 'смішні', 'ідеальні', 'кавові', 'зірки'];
+const BOT_WORDS = ['гумова качка', 'банка огірків', 'мотузка', 'фен', 'кавоварка', 'плюшевий кіт', 'скотч', 'надувний матрац', 'бабусин борщ', 'ліхтарик', 'гітара', 'сир'];   // тестові гравці «проносять контрабанду»
 let BOT_T = 0;
 function botsAct() {
   if (Date.now() - BOT_T < 1200) return; BOT_T = Date.now();
@@ -500,7 +514,7 @@ let AUD = null, MOOD = '', TRACK = 0, MBUSY = false, NEEDTAP = false; const MCAC
 function moodOf(st) {
   const s = stg(st), M = FULL.music || {};
   const ph = isSh(s) && st.sh ? st.sh.ph : '';
-  let m = (s && s.type === 'hold' && !st.held) || ph === 'vote' ? 'tense' : (s && (s.type === 'final' || s.type === 'photo')) || ph === 'epi' ? 'win' : 'main';
+  let m = (s && s.type === 'hold' && !st.held) || ph === 'vote' || ph === 'cri' ? 'tense' : (s && (s.type === 'final' || s.type === 'photo')) || ph === 'epi' ? 'win' : 'main';
   if (!(M[m] || []).length) m = 'main';
   return (M[m] || []).length ? m : '';
 }
@@ -899,7 +913,7 @@ function shApplyEvent(sh, e) {
 }
 function shToServ(st) {
   const sh = st.sh, P = SHC().packs || [];
-  if (!shServ(sh).length || !P.length) return shEpi(st);
+  if (!shServ(sh).length || !P.length) return shPkg(st);
   const pos = shuffle(P.map((p, i) => i).filter(i => P[i].v > 0)), neg = shuffle(P.map((p, i) => i).filter(i => P[i].v <= 0));
   const pick = [pos.shift(), neg.shift()].filter(x => x !== undefined), rest = shuffle(pos.concat(neg));
   while (pick.length < Math.min(3, P.length) && rest.length) pick.push(rest.shift());
@@ -907,44 +921,107 @@ function shToServ(st) {
   shTimer(st, Math.max(30, (SHC().tVote || 30) + 15));
 }
 /* Епілог: що буде з колонією через 10 років */
-function shEpi(st) {
-  const sh = st.sh, C = SHC(), crew = shAlive(sh), P = C.packs || [];
-  let pkWin = -1;
-  if (sh.pk && sh.pk.length) {
+/* Контрабанда: перше слово кожного гравця з хмари слів перед шатлом */
+function shContra(st) {
+  const out = {}; let wi = 0;
+  stages().forEach((s, k) => { if (k + 1 < st.i && s.type === 'words') wi = k + 1; });
+  if (!wi) return out;
+  const A = answers(wi);
+  Object.keys(A).forEach(pid => { const w = String(A[pid]).split('\n')[0].trim().slice(0, 30); if (w) out[pid] = w; });
+  return out;
+}
+/* Чи є в досьє гравця картка з потрібною навичкою (потребою колонії) */
+function shHas(pid, need) {
+  const d = DOS[pid] || {}, c = CATS.map(x => x[0]).find(k => d[k] && (d[k].g || []).indexOf(need) >= 0);
+  return c ? { c, t: d[c].t } : null;
+}
+const roleOf = need => (SHC().roles || []).find(r => r.need === need) || { need, text: 'копає картоплю й носить ящики', ic: '⛏️' };
+/* Посилка: що обрали слуги → план фіналу (посади, внески, кризи) */
+function shPkg(st) {
+  const sh = st.sh, P = SHC().packs || [];
+  let win = -1;
+  if (sh.ph === 'serv' && sh.pk && sh.pk.length) {
     const key = shKey(st), cnt = sh.pk.map(() => 0);
     shServ(sh).forEach(pid => { const a = AC[pid] && AC[pid].p; if (a && a.k === key && cnt[+a.v] !== undefined) cnt[+a.v]++; });
     const max = Math.max(...cnt), top = cnt.map((c, i) => c === max ? i : -1).filter(i => i >= 0);
-    pkWin = sh.pk[top[rand(top.length)]]; sh.pkCnt = cnt;
+    win = sh.pk[top[rand(top.length)]]; sh.pkCnt = cnt;
   }
-  const needs = shNeeds(sh).map(n => { const who = crew.filter(pid => CATS.some(([c]) => DOS[pid] && DOS[pid][c] && (DOS[pid][c].g || []).indexOf(n) >= 0)); return [n, who.length ? 1 : 0, who.slice(0, 3).map(pname).join(', ')]; });
-  const covered = needs.filter(x => x[1]).length;
-  let sum = 0; crew.forEach(pid => CATS.forEach(([c]) => { sum += +((DOS[pid] || {})[c] || {}).v || 0; }));
-  const mods = Math.max(-20, Math.min(15, Math.round(sum / Math.max(1, crew.length) * 1.5)));
-  const base = 25 + Math.round(55 * covered / Math.max(1, needs.length)), pkV = pkWin >= 0 ? +P[pkWin].v || 0 : 0;
-  const pct = Math.max(1, Math.min(99, base + mods + (sh.surv || 0) + pkV));
+  sh.pkWin = win; sh.pkV = win >= 0 ? +P[win].v || 0 : 0;
+  shPlan(st);
+  sh.ph = 'pkg'; st.timer = null;
+}
+/* План колонії: хто за яку потребу відповідає, особистий внесок, 2 кризи, котячі посади */
+function shPlan(st) {
+  const sh = st.sh, C = SHC(), crew = shAlive(sh), needs = shNeeds(sh), per = Math.round(45 / Math.max(1, needs.length));
+  const R = {}; crew.forEach(pid => { R[pid] = { jobs: [], pts: 0, mods: 0, worst: '' }; });
+  const N = needs.map(n => {
+    const c = shuffle(crew.filter(p => shHas(p, n))).sort((a, b) => R[a].jobs.length - R[b].jobs.length);
+    if (!c.length) return { n, who: '' };
+    R[c[0]].jobs.push({ n, card: shHas(c[0], n).t, pts: per }); R[c[0]].pts += per;
+    return { n, who: c[0] };
+  });
+  crew.forEach(pid => {
+    let sum = 0, worst = null;
+    CATS.forEach(([c]) => { const x = (DOS[pid] || {})[c]; if (!x) return; const v = +x.v || 0; sum += v; if (v < 0 && (!worst || v < worst.v)) worst = { t: x.t, v }; });
+    R[pid].mods = Math.max(-8, Math.min(6, Math.round(sum * 0.6))); R[pid].worst = worst ? worst.t : ''; R[pid].pts += R[pid].mods;
+  });
+  // кризи: спершу на потреби, які хтось закриває (є кого шукати), потім на прогалини
+  const CR = C.crises || [], cr = [];
+  const order = shuffle(N.filter(x => x.who).map(x => x.n)).concat(shuffle(N.filter(x => !x.who).map(x => x.n)));
+  order.forEach(n => { if (cr.length >= 2) return; const o = CR.map((c, i) => i).filter(i => CR[i].need === n && cr.indexOf(i) < 0); if (o.length) cr.push(o[rand(o.length)]); });
+  while (cr.length < Math.min(2, CR.length)) { const i = rand(CR.length); if (cr.indexOf(i) < 0) cr.push(i); }
+  const jobs = shuffle((C.catJobs || []).slice()), cj = {};
+  shServ(sh).forEach((pid, k) => { cj[pid] = jobs.length ? jobs[k % jobs.length] : 'служить котам'; });
+  sh.fin = { base: 20, per, N, R, cr, res: [], cj };
+}
+function shCriStart(st, k) { const sh = st.sh; sh.ci = k; sh.vk++; sh.ph = 'cri'; shTimer(st, (SHC().tVote || 30) + 15); }
+/* Криза: усі голосують, кого з екіпажу відправити; успіх, якщо в його досьє є потрібна навичка */
+function shCriCount(st) {
+  const sh = st.sh, f = sh.fin, key = shKey(st), crew = shAlive(sh), c = (SHC().crises || [])[f.cr[sh.ci]] || { need: '', v: 0 };
+  const cnt = {}; crew.forEach(id => { cnt[id] = 0; });
+  players().forEach(p => { const a = AC[p.id] && AC[p.id].c; if (a && a.k === key && cnt[a.v] !== undefined) cnt[a.v]++; });
+  const max = Math.max(0, ...Object.values(cnt)), top = crew.filter(id => cnt[id] === max);
+  const who = top[rand(top.length)] || crew[0], card = shHas(who, c.need);
+  if (card) openCard(sh, who, card.c);
+  f.res[sh.ci] = { who, ok: !!card, card: card ? CATN[card.c][2] + ': ' + card.t : '', cnt, v: +c.v || 0, lot: top.length > 1, had: crew.filter(p => p !== who && shHas(p, c.need)) };
+  st.timer = null;
+}
+function shRoles(st) { const sh = st.sh; (sh.ids || []).forEach(pid => CATS.forEach(([c]) => openCard(sh, pid, c))); sh.ph = 'roles'; st.timer = null; }
+/* Фінальний підсумок: база + внески екіпажу + кризи + події + посилка */
+function shFinal(st) {
+  const sh = st.sh, f = sh.fin, C = SHC(), crew = shAlive(sh), P = C.packs || [];
+  const crewPts = crew.reduce((a, p) => a + ((f.R[p] || {}).pts || 0), 0);
+  const cri = f.res.reduce((a, r) => a + (r ? (r.ok ? r.v : -r.v) : 0), 0);
+  const pct = Math.max(1, Math.min(99, f.base + crewPts + cri + (sh.surv || 0) + (sh.pkV || 0)));
   const ep = (C.epi || []).find(e => pct >= e.from) || { title: 'Невідомість', text: '' };
-  sh.epi = { pct, needs, base, mods, ev: sh.surv || 0, pk: pkWin, pkV, title: ep.title, text: ep.text };
-  crew.concat(shServ(sh)).forEach(pid => CATS.forEach(([c]) => openCard(sh, pid, c)));
+  const score = p => ((f.R[p] || {}).pts || 0) + f.res.reduce((a, r) => a + (r && r.ok && r.who === p ? r.v : 0), 0);
+  const mvp = crew.slice().sort((a, b) => score(b) - score(a))[0] || '';
+  sh.epi = { pct, crewPts, cri, ev: sh.surv || 0, pkV: sh.pkV || 0, mvp, mvpPts: mvp ? score(mvp) : 0, title: ep.title, text: ep.text };
   sh.ph = 'epi'; st.timer = null;
-  logOnce(st.gid + '|shuttle', LOG.ans, [stamp(), st.gid, 'Шатл: ' + scen(sh).name, 'Екіпаж (виживання ' + pct + '%)', crew.map(pname).join(', '), 'Слуги: ' + shServ(sh).map(pname).join(', '), pkWin >= 0 ? 'Посилка: ' + P[pkWin].name : '']);
+  logOnce(st.gid + '|shuttle', LOG.ans, [stamp(), st.gid, 'Шатл: ' + scen(sh).name, 'Екіпаж (виживання ' + pct + '%)', crew.map(pname).join(', '), 'Слуги: ' + shServ(sh).map(pname).join(', '), sh.pkWin >= 0 ? 'Посилка: ' + P[sh.pkWin].name : '']);
 }
 /* «Далі» на шатлі: true — крок усередині шатла, false — пора до наступного етапу */
 function shNext(st) {
   const sh = st.sh; if (!sh) return false;
-  if (sh.ph === 'brief') { if (!sh.ids.length) return true; sh.seats = Math.max(1, Math.min(sh.ids.length - 1, Math.floor(sh.ids.length * (SHC().seatsPct || 50) / 100))); shRound(st); return true; }
+  if (sh.ph === 'brief') { if (!sh.ids.length) return true; sh.contra = shContra(st); sh.seats = Math.max(1, Math.min(sh.ids.length - 1, Math.floor(sh.ids.length * (SHC().seatsPct || 50) / 100))); shRound(st); return true; }
   if (sh.ph === 'open') { shFillOpen(st); sh.ph = 'talk'; shTimer(st, SHC().tTalk || 120); return true; }
   if (sh.ph === 'talk') { shStartVote(st); return true; }
   if (sh.ph === 'vote') { shCount(st); return true; }
   if (sh.ph === 'out') { shAfterOut(st); return true; }
   if (sh.ph === 'event') { shRound(st); return true; }
-  if (sh.ph === 'serv') { shEpi(st); return true; }
+  if (sh.ph === 'serv') { shPkg(st); return true; }
+  if (sh.ph === 'pkg') { if (sh.fin.cr.length) shCriStart(st, 0); else shRoles(st); return true; }
+  if (sh.ph === 'cri') { if (!sh.fin.res[sh.ci]) shCriCount(st); else if (sh.ci + 1 < sh.fin.cr.length) shCriStart(st, sh.ci + 1); else shRoles(st); return true; }
+  if (sh.ph === 'roles') { shFinal(st); return true; }
   return false;
 }
 function shNextLabel(st) {
   const sh = st.sh; if (!sh) return '';
-  const last = shAlive(sh).length <= sh.seats, C = SHC();
+  const last = shAlive(sh).length <= sh.seats, C = SHC(), f = sh.fin || { cr: [], res: [] };
+  if (sh.ph === 'cri') return !f.res[sh.ci] ? '📊 Підрахувати голоси' : sh.ci + 1 < f.cr.length ? '⚠️ Криза ' + (sh.ci + 2) : '👩‍🚀 Хто що робить на Марсі';
   return { brief: sh.ids.length ? '🚀 Почати раунд 1' : '⏳ Чекаємо гравців', open: '🗣 До обговорення', talk: '🗳 Голосувати: хто залишається', vote: '📊 Підрахувати голоси',
-    out: last ? '📦 Посилка від котів' : (C.evOn && (C.events || []).length ? '⚡ Подія' : '▶ Раунд ' + (sh.r + 1)), event: '▶ Раунд ' + (sh.r + 1), serv: '🔭 Епілог: Марс через 10 років' }[sh.ph] || '';
+    out: last ? '📦 Посилка від котів' : (C.evOn && (C.events || []).length ? '⚡ Подія' : '▶ Раунд ' + (sh.r + 1)), event: '▶ Раунд ' + (sh.r + 1),
+    serv: '📦 Відкрити посилку', pkg: f.cr.length ? '⚠️ Криза 1 на Марсі' : '👩‍🚀 Хто що робить на Марсі', roles: '🔭 Марс через 10 років' }[sh.ph] || '';
 }
 
 /* ---------- «Мозок» шатла (на екрані ведучої) ---------- */
@@ -971,8 +1048,8 @@ function shBrain() {
     if (done || out) { if (!SHB.ready) SHB.ready = Date.now(); if (Date.now() - SHB.ready > 1800) { SHB.ready = 0; busy.sh = 1; const r = sh.r; mut(x => { if (x.sh && x.sh.ph === 'open' && x.sh.r === r) shNext(x); }).finally(() => { busy.sh = 0; }); } return; }
   }
   // 3) голосування / посилка: усі обрали або час вийшов
-  if (sh.ph === 'vote' || sh.ph === 'serv') {
-    const voters = sh.ph === 'vote' ? alive : shServ(sh), f = sh.ph === 'vote' ? 'v' : 'p';
+  if (sh.ph === 'vote' || sh.ph === 'serv' || (sh.ph === 'cri' && sh.fin && !sh.fin.res[sh.ci])) {
+    const voters = sh.ph === 'vote' ? alive : sh.ph === 'serv' ? shServ(sh) : players().map(p => p.id), f = { vote: 'v', serv: 'p', cri: 'c' }[sh.ph];
     const done = voters.length && voters.every(pid => AC[pid] && AC[pid][f] && AC[pid][f].k === key), out = tLeft(st) === 0 && !st.timer.paused;
     if (done || out) { if (!SHB.ready) SHB.ready = Date.now(); if (Date.now() - SHB.ready > 2000) { SHB.ready = 0; busy.sh = 1; const ph = sh.ph; mut(x => { if (x.sh && x.sh.ph === ph && shKey(x) === key) shNext(x); }).finally(() => { busy.sh = 0; }); } return; }
   }
@@ -997,7 +1074,7 @@ function shPlay(pid, tgt) {
   return (Object.keys(up).length ? db.ref(ROOT + 'sec').update(up) : Promise.resolve()).then(() => mut(x => {
     const sh = x.sh; if (!sh || sh.used[pid]) return;
     sh.used[pid] = 1;
-    let txt = '⚡ ' + pname(pid) + ' грає «' + info.name + '»';
+    let txt = '🃏 Спецкарта! ' + pname(pid) + ' грає «' + info.name + '»';
     if (code === 'imm') { sh.imm[pid] = sh.r; txt += ': голоси проти цього гравця в цьому раунді не рахуються!'; }
     if (code === 'x2') { sh.x2[pid] = sh.r; txt += ': у цьому раунді цей голос рахується двічі!'; }
     if (code === 'swap' && tgt) { [pid, tgt].forEach(id => { if ((sh.open[id] || {}).bag && DOS[id].bag) sh.open[id].bag = DOS[id].bag.t; }); txt += ': валізи помінялися з гравцем ' + pname(tgt) + '!'; }
@@ -1023,12 +1100,16 @@ function shBots(st, sh, alive, key) {
       if (!me && cand.length && !(A.b && A.b.k === key)) up['a/' + pid + '/b'] = { k: key, v: cand[rand(cand.length)] };
     }
     if (sh.ph === 'serv' && !me && !(A.p && A.p.k === key)) up['a/' + pid + '/p'] = { k: key, v: rand(sh.pk.length) };
+    if (sh.ph === 'cri' && sh.fin && !sh.fin.res[sh.ci] && !(A.c && A.c.k === key) && alive.length) up['a/' + pid + '/c'] = { k: key, v: alive[rand(alive.length)] };
     if (sh.ph === 'talk' && me && !sh.used[pid] && Math.random() < 0.06 && !(A.sp && A.sp.g === st.gid)) up['a/' + pid + '/sp'] = { g: st.gid, t: alive.filter(x => x !== pid)[rand(Math.max(1, alive.length - 1))] || '' };
   });
   if (Object.keys(up).length) db.ref(ROOT).update(up).catch(() => {});
 }
 
 /* ---------- Шатл: екран ---------- */
+/* Пам'ятка правил на брифінгу (екран і телефон) */
+const SH_RULES = [['🗂️', 'У кожного секретне досьє з 8 карток — дивіться на телефоні'], ['🔓', 'Щораунду відкриваєте 1 картку і пояснюєте, чому без вас колонія не виживе'], ['🗳', 'Потім таємно голосуєте, хто залишається з котами'],
+  ['🃏', 'У кожного одна спецкарта-козир: грається один раз з телефона'], ['🐾', 'Вигнані стають котячими слугами: вгадують вигнання й обирають посилку на Марс'], ['🔭', 'У фіналі — кризи на Марсі: побачимо, як ваші картки вплинули на колонію']];
 const SEEN = {};
 function shCols(n) { return n <= 3 ? Math.max(n, 1) : n <= 6 ? 3 : n <= 8 ? 4 : n <= 10 ? 5 : 6; }
 function shCard(st, pid, extra) {
@@ -1041,15 +1122,15 @@ function shCard(st, pid, extra) {
   if (sh.ph === 'vote' && sh.cand && sh.cand.indexOf(pid) >= 0) cls += ' cand';
   const rows = CATS.filter(c => o[c[0]]).map(c => { const k = st.gid + pid + c[0] + o[c[0]], nw = !SEEN[k]; SEEN[k] = 1; return '<div class="tr' + (nw ? ' nw' : '') + '"><span>' + c[1] + '</span><span>' + esc(o[c[0]]) + '</span></div>'; }).join('');
   const badges = (sh.imm[pid] === sh.r ? '🛡️' : '') + (sh.x2[pid] === sh.r ? '✌️' : '') + (sh.used[pid] ? '' : '<span title="Спецкарта ще в руці">🃏</span>');
-  const cnt = extra != null ? '<span class="vc">' + extra + '</span>' : '';
-  return '<div class="' + cls + '"><div class="hd">' + avHTML(pid) + '<span class="nm">' + esc(pname(pid)) + '</span>' + (gone ? '' : badges) + cnt + '</div>' + (rows || '<div class="tr muted">🔒 досьє закрите</div>') + (gone ? '<div class="stamp">🐾 слуга котів</div>' : '') + '</div>';
+  const cnt = extra != null ? '<span class="vc">' + extra + '</span>' : '', ct = (sh.contra || {})[pid];
+  return '<div class="' + cls + '"><div class="hd">' + avHTML(pid) + '<span class="nm">' + esc(pname(pid)) + '</span>' + (gone ? '' : badges) + cnt + '</div>' + (rows || '<div class="tr muted">🔒 досьє закрите</div>') + (ct ? '<div class="tr ct"><span>🧳</span><span>Контрабанда: ' + esc(ct) + '</span></div>' : '') + (gone ? '<div class="stamp">🐾 слуга котів</div>' : '') + '</div>';
 }
 function shGrid(st, ids, counts) {
   return '<div class="shgrid" style="--c:' + shCols(ids.length) + '">' + ids.map(id => shCard(st, id, counts ? counts[id] : null)).join('') + '</div>';
 }
 function shBar(st) {
   const sh = st.sh, alive = shAlive(sh);
-  return '<div class="shbar"><span>🔁 Раунд <b>' + sh.r + '</b></span><span>🪑 Місць у шатлі: <b>' + sh.seats + '</b></span><span>👥 Претендентів: <b>' + alive.length + '</b></span><span>🐾 Слуг котів: <b>' + shServ(sh).length + '</b></span></div>';
+  return '<div class="shbar"><span>🔁 Раунд <b>' + sh.r + '</b></span><span>🪑 Місць у шатлі: <b>' + sh.seats + '</b></span><span>👥 Претендентів: <b>' + alive.length + '</b></span><span>🐾 Слуг котів: <b>' + shServ(sh).length + '</b></span><span>🃏 = спецкарта ще не зіграна</span></div>';
 }
 function shNewsHTML(sh) {
   if (!sh.news || now() - sh.news.at > 9000) return '';
@@ -1058,13 +1139,14 @@ function shNewsHTML(sh) {
 }
 function shScreen(st, s) {
   const sh = st.sh || {}, sc = scen(sh), C = SHC(), P = players();
-  const kick = '<div class="kick">🚀 Останній шатл · ' + esc(sc.name) + '</div>';
+  const kick = '<div class="kick">🚀 Останній шатл · сценарій ' + ((sh.sc || 0) + 1) + ' з ' + Math.max(1, (C.scen || []).length) + ': ' + esc(sc.name) + '</div>';
   if (sh.ph === 'brief') {
     const seats = Math.max(1, Math.floor(Math.max(P.length, 2) * (C.seatsPct || 50) / 100));
     return kick + '<h1>' + esc(sc.name) + '</h1><div class="shbrief"><div class="glass sub" style="text-align:left">' + esc(sc.text) + '</div>' +
       '<div class="glass shship"><b>🚀 Шатл</b>' + (sc.ship || []).map(x => '<div>• ' + esc(x) + '</div>').join('') + '<div class="seats">🪑 Місць: <b>' + seats + '</b> з ' + P.length + '</div>' +
       '<b style="margin-top:1vh">🔴 Колонії на Марсі потрібно:</b><div class="needs">' + shNeeds(sh).map(n => '<span>' + (NEED_IC[n] || '•') + ' ' + esc(n) + '</span>').join('') + '</div></div></div>' +
-      '<div class="sub">📱 Секретні досьє вже на телефонах (' + (sh.ids || []).length + ' з ' + P.length + '). Нікому не показуйте!</div>';
+      '<div class="rules">' + SH_RULES.map(r => '<div><b>' + r[0] + '</b>' + r[1] + '</div>').join('') + '</div>' +
+      '<div class="sub" style="font-size:clamp(12px,1.2vw,22px)">📱 Секретні досьє вже на телефонах (' + (sh.ids || []).length + ' з ' + P.length + '). Нікому не показуйте!</div>';
   }
   if (sh.ph === 'event') {
     const e = (C.events || [])[sh.ev] || {};
@@ -1076,6 +1158,7 @@ function shScreen(st, s) {
       '<div class="boxes">' + sh.pk.map((x, i) => '<div class="box" style="animation-delay:' + i * 0.15 + 's">📦<span>№' + (i + 1) + '</span></div>').join('') + '</div>' +
       '<div class="sub">🐾 Обрали: <b>' + n + '</b> з ' + sv.length + '</div>' + '<div class="srow">' + sv.map(pid => '<span>' + avHTML(pid) + esc(pname(pid)) + '</span>').join('') + '</div>';
   }
+  if (sh.ph === 'pkg' || sh.ph === 'cri' || sh.ph === 'roles') return shFinScreen(st, kick);
   if (sh.ph === 'epi') return shEpiHTML(st, kick);
   const ids = (sh.ids || []).filter(id => PL[id]).sort((a, b) => (sh.out[a] ? 1 : 0) - (sh.out[b] ? 1 : 0));
   let ban = '';
@@ -1092,17 +1175,21 @@ function shScreen(st, s) {
 }
 let EPI_ANIM = '';
 function shEpiHTML(st, kick) {
-  const sh = st.sh, E = sh.epi || {}, C = SHC(), crew = shAlive(sh), sv = shServ(sh);
+  const sh = st.sh, E = sh.epi || {}, f = sh.fin || { res: [], R: {} }, C = SHC(), crew = shAlive(sh), sv = shServ(sh), CR = C.crises || [];
   if (sh.all) return kick + '<h1 style="font-size:clamp(18px,2.2vw,40px)">🃏 Усі досьє</h1>' + shGrid(st, (sh.ids || []).filter(id => PL[id]));
-  const pk = E.pk >= 0 ? (C.packs || [])[E.pk] : null, best = sv.slice().sort((a, b) => (sh.bets[b] || 0) - (sh.bets[a] || 0))[0];
+  const pk = sh.pkWin >= 0 ? (C.packs || [])[sh.pkWin] : null, best = sv.slice().sort((a, b) => (sh.bets[b] || 0) - (sh.bets[a] || 0))[0];
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+  const contra = crew.filter(p => (sh.contra || {})[p]).map(p => sh.contra[p]);
   return kick + '<div class="epi"><div class="epil"><div class="pct" id="epiPct" data-to="' + E.pct + '">0%</div><div class="muted">шанс колонії вижити</div><h1>' + esc(E.title) + '</h1><div class="sub">' + esc(E.text) + '</div></div>' +
-    '<div class="epir glass"><b>🔴 Потреби колонії</b>' + (E.needs || []).map(n => '<div class="nd ' + (n[1] ? 'ok' : 'no') + '">' + (NEED_IC[n[0]] || '•') + ' ' + esc(n[0]) + ' — ' + (n[1] ? '✅ ' + esc(n[2]) : '❌ нікому') + '</div>').join('') +
-    '<div class="nd">🧬 Здоров’я, характери й таємниці екіпажу: <b>' + (E.mods > 0 ? '+' : '') + E.mods + '%</b></div>' +
-    (E.ev ? '<div class="nd">⚡ Події в польоті: <b>' + (E.ev > 0 ? '+' : '') + E.ev + '%</b></div>' : '') +
-    (pk ? '<div class="nd pk">📦 Посилка від котячих слуг: <b>' + esc(pk.name) + '</b> — ' + esc(pk.text) + ' <b>' + (pk.v > 0 ? '+' : '') + pk.v + '%</b></div>' : '') + '</div></div>' +
-    '<div class="srow"><b>🚀 Екіпаж:</b>' + crew.map(pid => '<span>' + avHTML(pid) + esc(pname(pid)) + '</span>').join('') + '</div>' +
-    '<div class="srow"><b>🐾 Слуги котів:</b>' + sv.map(pid => '<span>' + avHTML(pid) + esc(pname(pid)) + (sh.bets[pid] ? ' 🍣×' + sh.bets[pid] : '') + '</span>').join('') + '</div>' +
-    (best && sh.bets[best] ? '<div class="sub">🏆 Найкращий котячий слуга (вгадав найбільше): <b>' + esc(pname(best)) + '</b></div>' : '');
+    '<div class="epir glass"><b>📈 Як склався відсоток</b>' +
+    '<div class="nd">🪐 Перші кроки на Марсі: <b>' + f.base + '%</b></div>' +
+    '<div class="nd">👩‍🚀 Посади й характери екіпажу: <b>' + sg(E.crewPts) + '</b></div>' +
+    f.res.map((r, k) => r ? '<div class="nd ' + (r.ok ? '' : 'no') + '">⚠️ ' + esc((CR[f.cr[k]] || {}).name || '') + ' — ' + esc(pname(r.who)) + (r.ok ? ' ✅ ' : ' ❌ ') + '<b>' + sg(r.ok ? r.v : -r.v) + '</b></div>' : '').join('') +
+    (E.ev ? '<div class="nd">⚡ Події в польоті: <b>' + sg(E.ev) + '</b></div>' : '') +
+    (pk ? '<div class="nd">📦 ' + esc(pk.name) + ': <b>' + sg(pk.v) + '</b></div>' : '') +
+    '<div class="nd tot">= <b>' + E.pct + '%</b></div></div></div>' +
+    (E.mvp ? '<div class="sub">🏅 Найцінніший колоніст: <b>' + esc(pname(E.mvp)) + '</b> (' + sg(E.mvpPts) + ')' + (best && sh.bets[best] ? ' · 🍣 Найкращий котячий слуга: <b>' + esc(pname(best)) + '</b>' : '') + '</div>' : '') +
+    (contra.length ? '<div class="sub" style="font-size:clamp(11px,1.1vw,20px)">🧳 На Марс таємно провезли: ' + esc(contra.join(', ')) + '</div>' : '');
 }
 function shEpiAnim() {
   const e = document.getElementById('epiPct'); if (!e) return;
@@ -1114,17 +1201,84 @@ function shEpiAnim() {
   f();
 }
 
+/* Екрани фіналу: посилка, криза, посади */
+function shFinScreen(st, kick) {
+  const sh = st.sh, f = sh.fin || { R: {}, N: [], cr: [], res: [], cj: {} }, C = SHC(), crew = shAlive(sh), sv = shServ(sh), CR = C.crises || [], PK = C.packs || [];
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+  if (sh.ph === 'pkg') {
+    if (sh.pkWin < 0) return kick + '<h1>📦 Посилка з Землі</h1><div class="sub glass">На Землі не залишилось котячих слуг — посилки не буде. Летимо далі!</div>';
+    const p = PK[sh.pkWin] || {}, others = (sh.pk || []).filter(i => i !== sh.pkWin).map(i => (PK[i] || {}).name);
+    return kick + '<div class="kick">🐾 Котячі слуги відправили на Марс</div><div class="pkopen"><div class="bigbox">📦</div><div class="glass pkcard"><h1>' + esc(p.name) + '</h1><div class="sub">' + esc(p.text) + '</div><div class="fx ' + (p.v > 0 ? 'good' : 'bad') + '">' + sg(+p.v || 0) + ' до шансу колонії вижити</div></div></div>' +
+      (others.length ? '<div class="sub">А могли відправити: ' + esc(others.join(' або ')) + (p.v > 0 ? ' — слуги виявились добрими 💛' : ' — це була помста 😈') + '</div>' : '');
+  }
+  if (sh.ph === 'cri') {
+    const c = CR[f.cr[sh.ci]] || {}, r = f.res[sh.ci], key = shKey(st);
+    let h = kick + '<div class="kick">⚠️ Криза ' + (sh.ci + 1) + ' з ' + f.cr.length + ' · рік ' + (sh.ci ? 6 : 2) + ' на Марсі</div><h1>' + esc(c.name || '') + '</h1><div class="sub glass">' + esc(c.text || '') + '<br><b>Потрібно: ' + (NEED_IC[c.need] || '•') + ' ' + esc(c.need || '') + '</b></div>';
+    if (!r) {
+      const n = players().filter(p => AC[p.id] && AC[p.id].c && AC[p.id].c.k === key).length;
+      return h + '<div class="sub">🗳 Кого з екіпажу відправити рятувати? Голосують усі, і котячі слуги теж 😈<br>Пригадайте, хто що відкривав під час гри!</div>' + shGrid(st, crew) + '<div class="sub">Проголосували: <b>' + n + '</b> з ' + players().length + '</div>';
+    }
+    return h + '<div class="crres ' + (r.ok ? 'ok' : 'bad') + '">' + avHTML(r.who, 'big') + '<div><b>Відправили: ' + esc(pname(r.who)) + '</b><p>' + (r.ok ? '✅ ' + esc(c.ok) : '❌ ' + esc(c.bad)) + '</p><p class="muted">' + (r.lot ? '🎲 Голоси розділились — вирішив жереб. ' : '') + (r.ok ? 'Бо в досьє: «' + esc(r.card) + '»' : 'У досьє немає навички «' + esc(c.need) + '». ' + ((r.had || []).length ? 'А вона була в: ' + esc(r.had.map(pname).join(', ')) + ' 🙈' : 'Її не було ні в кого з екіпажу — колонії бракувало цього фахівця')) + '</p></div><div class="fx ' + (r.ok ? 'good' : 'bad') + '">' + sg(r.ok ? r.v : -r.v) + '</div></div>' +
+      '<div class="srow">' + crew.filter(id => r.cnt[id]).map(id => '<span>' + avHTML(id) + esc(pname(id)) + ' · ' + r.cnt[id] + ' 🗳</span>').join('') + '</div>';
+  }
+  // посади
+  const card = pid => {
+    const R = f.R[pid] || { jobs: [], pts: 0, mods: 0 }, ct = (sh.contra || {})[pid];
+    const jobs = R.jobs.length ? R.jobs.map(j => { const ro = roleOf(j.n); return '<div class="tr"><span>' + (ro.ic || NEED_IC[j.n] || '•') + '</span><span><b>' + esc(ro.text) + '</b> — бо «' + esc(j.card) + '» <b>+' + j.pts + '%</b></span></div>'; }).join('')
+      : '<div class="tr"><span>' + (roleOf('інше').ic || '⛏️') + '</span><span>' + esc(roleOf('інше').text) + '</span></div>';
+    const cr = f.res.map((r, k) => r && r.who === pid ? '<div class="tr"><span>⚠️</span><span>' + esc((CR[f.cr[k]] || {}).name) + ': ' + (r.ok ? '✅ врятував(-ла)' : '❌ не впорались') + '</span></div>' : '').join('');
+    return '<div class="shc rolec"><div class="hd">' + avHTML(pid) + '<span class="nm">' + esc(pname(pid)) + '</span><span class="vc">' + sg(R.pts) + '</span></div>' + jobs +
+      '<div class="tr"><span>🧬</span><span>Здоров’я, характер, таємниці: <b>' + sg(R.mods) + '</b>' + (R.worst ? ' (найгірше: «' + esc(R.worst) + '»)' : '') + '</span></div>' + cr +
+      (ct ? '<div class="tr"><span>🧳</span><span>Провіз контрабандою: ' + esc(ct) + '</span></div>' : '') + '</div>';
+  };
+  return kick + '<h1 style="font-size:clamp(20px,2.6vw,48px)">👩‍🚀 Хто що робить на Марсі</h1><div class="needs">' + f.N.map(x => '<span>' + (NEED_IC[x.n] || '•') + ' ' + esc(x.n) + ': ' + (x.who ? '✅ ' + esc(pname(x.who)) : '❌ нікому') + '</span>').join('') + '</div>' +
+    '<div class="shgrid" style="--c:' + shCols(crew.length) + '">' + crew.map(card).join('') + '</div>' +
+    (sv.length ? '<div class="srow"><b>🐾 А на Землі:</b>' + sv.map(pid => '<span>' + avHTML(pid) + esc(pname(pid)) + ' ' + esc(f.cj[pid] || '') + (sh.bets[pid] ? ' 🍣×' + sh.bets[pid] : '') + '</span>').join('') + '</div>' : '');
+}
+/* Телефон у фіналі: посилка, криза (голосування), посада, підсумок */
+function shPhoneFin(st) {
+  const sh = st.sh, f = sh.fin, C = SHC(), me = uid, crew = shAlive(sh), mine = crew.indexOf(me) >= 0, key = shKey(st), CR = C.crises || [], PK = C.packs || [];
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+  if (!f) return '';
+  if (sh.ph === 'pkg') { const p = PK[sh.pkWin]; return '<div class="card" style="text-align:center"><div class="muted">📦 Котячі слуги відправили на Марс</div><h3>' + (p ? esc(p.name) : 'Посилки не буде') + '</h3>' + (p ? '<p>' + esc(p.text) + '</p><p style="font-size:22px;font-weight:800">' + sg(+p.v || 0) + '</p>' : '') + '<p class="muted">👀 Дивись на екран</p></div>'; }
+  if (sh.ph === 'cri') {
+    const c = CR[f.cr[sh.ci]] || {}, r = f.res[sh.ci], my = AC_ME('c', key);
+    let h = '<div class="card"><div class="muted">⚠️ Криза ' + (sh.ci + 1) + ' з ' + f.cr.length + '</div><h3>' + esc(c.name) + '</h3><p>' + esc(c.text) + '</p><p><b>Потрібно: ' + (NEED_IC[c.need] || '•') + ' ' + esc(c.need) + '</b></p></div>';
+    if (r) return h + '<div class="card" style="text-align:center;background:' + (r.ok ? 'var(--ok)' : 'var(--acc2)') + ';color:#fff"><h3>Відправили: ' + esc(pname(r.who)) + '</h3><p>' + (r.ok ? '✅ ' + esc(c.ok) : '❌ ' + esc(c.bad)) + '</p><p style="font-size:22px;font-weight:800">' + sg(r.ok ? r.v : -r.v) + '</p></div>';
+    return h + '<div class="card"><h3>Кого відправити рятувати?</h3><p class="muted">' + (mine ? 'Можна й себе, якщо впевнений(-а) в собі 😉' : 'Слуги теж голосують: допомогти чи підставити? 😈') + '</p>' +
+      crew.map(x => { const o = (sh.open || {})[x] || {}; return '<button class="popt ' + (my === x ? 'on' : '') + '" data-shc="' + esc(x) + '">' + avHTML(x) + '<span>' + esc(pname(x)) + '<br><span class="muted" style="font-weight:400;font-size:12px">' + esc(CATS.filter(k => o[k[0]]).map(k => o[k[0]]).join(' · ')) + '</span></span></button>'; }).join('') +
+      (my ? '<p class="muted" style="margin-top:8px">✓ Голос надіслано, можна змінити</p>' : '') + '</div>';
+  }
+  if (sh.ph === 'roles') {
+    if (!mine) return '<div class="card" style="text-align:center"><h3>🐾 Твоя служба котам</h3><p class="muted">Котячий указ:</p><p style="font-size:17px">«' + esc(pname(me)) + ' тепер ' + esc(f.cj[me] || 'служить котам') + '»</p>' + (sh.bets[me] ? '<p>Смаколиків за ставки: ' + '🍣'.repeat(sh.bets[me]) + '</p>' : '') + '</div>';
+    const R = f.R[me] || { jobs: [], pts: 0, mods: 0 };
+    return '<div class="card"><h3>👩‍🚀 Твоя посада на Марсі</h3>' + (R.jobs.length ? '<p class="muted">Наказ по колонії:</p>' + R.jobs.map(j => '<p>' + (roleOf(j.n).ic || '•') + ' ' + esc(pname(me)) + ' ' + esc(roleOf(j.n).text) + ' — бо «' + esc(j.card) + '» <b>+' + j.pts + '%</b></p>').join('') : '<p>⛏️ ' + esc(pname(me)) + ' ' + esc(roleOf('інше').text) + '</p>') +
+      '<p>🧬 Здоров’я, характер, таємниці: <b>' + sg(R.mods) + '</b></p><p style="font-size:20px;font-weight:800;margin-top:6px">Твій внесок: ' + sg(R.pts) + '</p></div>';
+  }
+  if (sh.ph === 'epi' && sh.epi) {
+    const E = sh.epi, R = (f.R || {})[me];
+    return '<div class="card" style="text-align:center"><div class="muted">Марс через 10 років</div><h3 style="font-size:34px">' + E.pct + '%</h3><h3>' + esc(E.title) + '</h3><p>' + esc(E.text) + '</p><p style="margin-top:8px"><b>' + (mine ? '🚀 Твій внесок у колонію: ' + sg(R ? R.pts : 0) : '🐾 На Землі: ' + esc(pname(me)) + ' тепер ' + esc(f.cj[me] || 'служить котам')) + '</b></p>' + (E.mvp ? '<p class="muted">🏅 Найцінніший колоніст: ' + esc(pname(E.mvp)) + '</p>' : '') + '</div>';
+  }
+  return '';
+}
 /* ---------- Шатл: пульт ---------- */
 function shPult(st) {
-  const sh = st.sh || {}, C = SHC(), alive = shAlive(sh), key = shKey(st), PK = C.packs || [];
+  const sh = st.sh || {}, C = SHC(), alive = shAlive(sh), key = shKey(st), PK = C.packs || [], f = sh.fin, CR = C.crises || [];
   let h = '';
-  if (sh.ph === 'brief') h += 'Сценарій: <b>' + esc(scen(sh).name) + '</b>. Можна обрати інший:<div class="stlist">' + (C.scen || []).map((x, i) => '<button data-sc="' + i + '" class="' + (sh.sc === i ? 'on' : '') + '">' + esc(x.name) + '</button>').join('') + '</div>Досьє роздано: <b>' + (sh.ids || []).length + '</b> з ' + players().length + '. Прочитайте сценарій уголос, потім «Почати раунд 1».';
+  if (sh.ph === 'brief') h += 'Сценарій ' + ((sh.sc || 0) + 1) + ' з ' + (C.scen || []).length + ': <b>' + esc(scen(sh).name) + '</b>. Можна обрати інший:<div class="stlist">' + (C.scen || []).map((x, i) => '<button data-sc="' + i + '" class="' + (sh.sc === i ? 'on' : '') + '">' + esc(x.name) + '</button>').join('') + '</div>Досьє роздано: <b>' + (sh.ids || []).length + '</b> з ' + players().length + '. Прочитайте катастрофу й пам’ятку правил з екрана, потім «Почати раунд 1».';
   else if (sh.ph === 'open') h += 'Раунд ' + sh.r + '. Ще не відкрили: <b>' + esc(alive.filter(pid => sh.rv[pid] !== sh.r).map(pname).join(', ') || 'усі відкрили ✅') + '</b><br><span class="muted">Коли всі відкриють або вийде час — обговорення почнеться саме.</span>';
   else if (sh.ph === 'talk') h += 'Обговорення. Порада: дайте кожному по 20 секунд «чому мене треба взяти», потім вільна суперечка.';
   else if (sh.ph === 'vote') h += 'Проголосували: <b>' + alive.filter(pid => AC[pid] && AC[pid].v && AC[pid].v.k === key).length + '</b> з ' + alive.length + '. Виганяємо: ' + sh.kOut + (sh.cand ? '<br>Переголосування: ' + esc(sh.cand.map(pname).join(', ')) : '');
   else if (sh.ph === 'out' && sh.res) h += '🐾 Вигнані: <b>' + esc(sh.res.outs.map(pname).join(', ')) + '</b>. Дайте їм 15 секунд на прощальне слово 🎤';
   else if (sh.ph === 'event') { const e = (C.events || [])[sh.ev] || {}; h += '⚡ <b>' + esc(e.name) + '</b>: ' + esc(e.text); }
   else if (sh.ph === 'serv') h += 'Слуги обирають посилку: ' + sh.pk.map((i, k) => '№' + (k + 1) + ' ' + esc((PK[i] || {}).name) + ' (' + ((PK[i] || {}).v > 0 ? '+' : '') + (PK[i] || {}).v + '%)').join(' · ');
+  else if (sh.ph === 'pkg') h += sh.pkWin >= 0 ? 'Слуги відправили: <b>' + esc(PK[sh.pkWin].name) + '</b>. Прочитайте вголос і спитайте слуг: це була допомога чи помста? 😈' : 'Посилки не буде.';
+  else if (sh.ph === 'cri' && f) {
+    const c = CR[f.cr[sh.ci]] || {}, r = f.res[sh.ci];
+    h += '⚠️ <b>' + esc(c.name) + '</b> (потрібно: ' + esc(c.need) + ')<br>' + (r ? 'Відправили ' + esc(pname(r.who)) + ': ' + (r.ok ? '✅ успіх' : '❌ провал') : 'Голосують усі, і слуги теж. Проголосували: <b>' + players().filter(p => AC[p.id] && AC[p.id].c && AC[p.id].c.k === key).length + '</b> з ' + players().length) +
+      '<br><span class="muted">Навичка є в (бачите лише ви): ' + esc(alive.filter(p => shHas(p, c.need)).map(pname).join(', ') || 'ні в кого') + '</span>';
+  }
+  else if (sh.ph === 'roles') h += 'Усі досьє відкрито. Пройдіться по екрану: хто за що відповідає і чому кризи пішли саме так.';
   else if (sh.ph === 'epi') h += 'Виживання колонії: <b>' + ((sh.epi || {}).pct) + '%</b> — ' + esc((sh.epi || {}).title) + '<div class="row" style="margin-top:8px"><button class="btn ghost" data-a="shAll">' + (sh.all ? '🔭 Повернути епілог' : '🃏 Показати всі досьє') + '</button></div>';
   if (sh.ph !== 'brief' && (sh.ids || []).length) h += '<details style="margin-top:10px"><summary>🔍 Досьє всіх (бачите лише ви)</summary>' + sh.ids.filter(id => PL[id]).map(pid => '<div class="pl" style="display:block"><b>' + esc(pname(pid)) + (sh.out[pid] ? ' 🐾' : '') + '</b> · 🃏 ' + esc(spInfo((DOS[pid] || {}).sp).name) + (sh.used[pid] ? ' (зіграно)' : '') + '<div class="muted">' + CATS.map(c => c[1] + ' ' + esc(((DOS[pid] || {})[c[0]] || {}).t || '—') + (((sh.open || {})[pid] || {})[c[0]] ? ' 🔓' : '')).join('<br>') + '</div></div>').join('') + '</details>';
   return h;
@@ -1139,7 +1293,7 @@ function shPhone(st) {
     h += '<div class="card"><h3>🐾 Шатл відлетів без тебе</h3><p>Коти вже вдягли на тебе нашийник. Відтепер ти котячий слуга: лотки, пузики, кігтікюр. Але й у слуг є вплив 😏</p></div>';
   }
   const o = (sh.open || {})[me] || {};
-  if (sh.ph === 'brief') h += '<div class="card" style="background:var(--acc)"><h3>🤫 Твоє секретне досьє</h3><p>Нікому не показуй! Щораунду відкриватимеш одну картку. Подумай, як переконати всіх, що без тебе колонія загине.</p></div>';
+  if (sh.ph === 'brief') h += '<div class="card" style="background:var(--acc)"><h3>🤫 Твоє секретне досьє</h3><p>Нікому не показуй! Подумай, як переконати всіх, що без тебе колонія загине.</p></div><div class="card"><h3>Як грати</h3>' + SH_RULES.map(r => '<p>' + r[0] + ' ' + r[1] + '</p>').join('') + '</div>';
   if (alive) {
     if (sh.ph === 'open') h += '<div class="card" style="background:var(--acc)"><h3>🔓 Раунд ' + sh.r + '</h3><p>' + (sh.rv[me] === sh.r ? '✓ Відкрито! Дивись на екран 👀' : sh.cat ? 'Відкрий картку «' + CATN[sh.cat][2] + '»' + (sh.r === 1 ? ' (вік відкриється разом з нею)' : '') + ' — кнопка внизу, у досьє 👇' : 'Обери одну закриту картку в досьє 👇 і відкрий її. Яку саме — вирішуєш ти: це твоя стратегія!') + '</p></div>';
     if (sh.ph === 'talk') h += '<div class="card"><h3>🗣 Обговорення</h3><p>Увімкни мікрофон і переконуй! Відкриті картки бачать усі. Закриті — можна лише натякати 😉</p></div>';
@@ -1163,7 +1317,7 @@ function shPhone(st) {
   }
   if (sh.ph === 'serv' && alive) h += '<div class="card" style="text-align:center"><h3>📦 Слуги готують вам посилку…</h3><p>Сподіваймося, що ви були з ними чемні 😬</p></div>';
   if (sh.ph === 'event') { const e = (C.events || [])[sh.ev] || {}; h += '<div class="card"><div class="muted">⚡ Подія на борту</div><h3>' + esc(e.name) + '</h3><p>' + esc(e.text) + '</p></div>'; }
-  if (sh.ph === 'epi' && sh.epi) h += '<div class="card" style="text-align:center"><div class="muted">Марс через 10 років</div><h3 style="font-size:34px">' + sh.epi.pct + '%</h3><h3>' + esc(sh.epi.title) + '</h3><p>' + esc(sh.epi.text) + '</p><p style="margin-top:8px"><b>' + (alive ? '🚀 Ти — у колонії на Марсі' : '🐾 Ти — котячий слуга на Землі') + '</b></p></div>';
+  if (['pkg', 'cri', 'roles', 'epi'].indexOf(sh.ph) >= 0) h += shPhoneFin(st);
   if (!d.prof) return h;
   // спецкарта
   if (d.sp) {
@@ -1177,13 +1331,13 @@ function shPhone(st) {
   h += '<div class="card"><h3>🗂️ Моє досьє</h3>' + CATS.map(c => {
     const x = d[c[0]] || {}, op = !!o[c[0]], ok = canOpen && !op && (!sh.cat || sh.cat === c[0]);
     return '<div class="dos ' + (op ? 'op' : '') + '"><span class="ic">' + c[1] + '</span><span class="tx"><span class="muted">' + c[2] + (op ? ' · 🔓 відкрито' : ' · 🔒') + '</span><br>' + esc(x.t || '—') + '</span>' + (ok ? '<button class="btn acc" data-sho="' + c[0] + '"' + (pend ? ' disabled' : '') + '>' + (pend === c[0] ? '…' : 'Відкрити') + '</button>' : '') + '</div>';
-  }).join('') + '</div>';
+  }).join('') + ((sh.contra || {})[me] ? '<div class="dos"><span class="ic">🧳</span><span class="tx"><span class="muted">Контрабанда · її бачать усі</span><br>' + esc(sh.contra[me]) + '</span></div>' : '') + '</div>';
   return h;
 }
 /* Телефон перемальовуємо лише тоді, коли змінилось щось важливе саме для цього гравця */
 function shPhoneKey(st) {
   const sh = st.sh || {}, me = uid;
-  return JSON.stringify([sh.ph, sh.r, sh.cat, (sh.rv || {})[me], sh.out, (sh.used || {})[me], (sh.open || {})[me], sh.cand, sh.kOut, sh.res && sh.res.outs, sh.ev, sh.pk, sh.epi && sh.epi.pct, (sh.bets || {})[me], sh.ids, sh.seats]);
+  return JSON.stringify([sh.ph, sh.r, sh.cat, (sh.rv || {})[me], sh.out, (sh.used || {})[me], (sh.open || {})[me], sh.cand, sh.kOut, sh.res && sh.res.outs, sh.ev, sh.pk, sh.epi && sh.epi.pct, (sh.bets || {})[me], sh.ids, sh.seats, sh.ci, sh.pkWin, sh.fin && sh.fin.res, sh.contra]);
 }
 let SPT = '';   // обрана ціль спецкарти (не губиться при оновленні сторінки)
 /* Що я вже надіслав на шатлі (щоб кнопки одразу світились) */
@@ -1194,6 +1348,7 @@ function shBind(st) {
   $$('[data-shv]').forEach(b => b.onclick = () => send('v', { k: key, v: b.dataset.shv }, key, b.dataset.shv));
   $$('[data-shb]').forEach(b => b.onclick = () => send('b', { k: key, v: b.dataset.shb }, key, b.dataset.shb));
   $$('[data-shp]').forEach(b => b.onclick = () => send('p', { k: key, v: +b.dataset.shp }, key, +b.dataset.shp));
+  $$('[data-shc]').forEach(b => b.onclick = () => send('c', { k: key, v: b.dataset.shc }, key, b.dataset.shc));
   const tg = $('#sptgt'); if (tg) tg.onchange = () => { SPT = tg.value; };
   const g = $('#spgo'); if (g) g.onclick = () => { const t = $('#sptgt'); send('sp', { g: st.gid, t: t ? t.value : '' }, st.gid, 1); };
 }
@@ -1360,7 +1515,9 @@ function onData() {
       if (sh.ph !== SHS.ph) { if (sh.ph === 'out') sfx('meow'); else if (sh.ph === 'event' || sh.ph === 'vote') sfx('ding'); }
       else if (nOpen > SHS.n && sh.ph !== 'epi') sfx('pop');
       if (sh.news && sh.news.at !== SHS.news) sfx('ding');
-      SHS = { ph: sh.ph, n: nOpen, news: sh.news && sh.news.at };
+      const nres = sh.fin ? sh.fin.res.filter(Boolean).length : 0;
+      if (nres > (SHS.nres || 0)) { const r = sh.fin.res[nres - 1]; if (r && r.ok) { sfx('win'); confetti(); } else sfx('meow'); }
+      SHS = { ph: sh.ph, n: nOpen, news: sh.news && sh.news.at, nres };
     }
     lastRev = !!ST.rev; lastHeld = ST.held || 0; lastI = ST.i; lastN = players().length;
     syncAudio();
@@ -1380,8 +1537,18 @@ async function boot() {
     db.ref('.info/serverTimeOffset').on('value', s => { OFF = s.val() || 0; });
     if (MODE !== 'player') {
       try { await db.ref(ROOT + 'hosts/' + uid).set(KEY); } catch (e) { return showBad(); }
-      const c = await rpc('config', [KEY]);
+      // Тексти гри: спершу з пам'яті браузера (миттєво), свіжі з таблиці підтягуються у фоні
+      const CK = ROOT + 'full:' + KEY;
+      let c = null; try { c = JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) {}
+      const fresh = rpc('config', [KEY]).then(n => { if (n && n.full) { try { localStorage.setItem(CK, JSON.stringify(n)); } catch (e) {} } return n; });
+      if (!c) { $('#app').innerHTML = '<div class="boot"><div><b>🐾</b>Завантажую тексти гри з таблиці…<br><small style="opacity:.6">перший запуск може тривати до 10 секунд</small></div></div>'; c = await fresh; }
+      else fresh.then(n => {
+        if (!n || !n.full) return;
+        const apply = () => { const url = CFG.url; FULL = n.full; delete n.full; CFG = n; CFG.url = url; if (MODE === 'screen') db.ref(ROOT + 'cfg').set(JSON.stringify(n)).catch(() => {}); render(true); };
+        if (READY) apply(); else { const w = setInterval(() => { if (READY) { clearInterval(w); apply(); } }, 300); }
+      }).catch(() => {});
       if (!c || !c.full) return showBad();
+      c = JSON.parse(JSON.stringify(c));
       FULL = c.full; delete c.full; CFG = c;
       if (MODE === 'screen') db.ref(ROOT + 'cfg').set(JSON.stringify(CFG)).catch(() => {});
       // правки в таблиці підхоплюються без перезавантаження сторінки
