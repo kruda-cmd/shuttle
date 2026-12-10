@@ -24,7 +24,7 @@ button{cursor:pointer;border:0}
 @keyframes pulse{50%{transform:scale(1.04)}}
 
 /* ===== Екран ===== */
-.scr{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(circle at 30% 15%,var(--bg2),var(--bg) 70%)}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:52px;background:radial-gradient(circle at 30% 15%,var(--bg2),var(--bg) 70%)}
 .bgimg{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,25,.35),rgba(5,8,25,.62));pointer-events:none}
 .top{position:relative;z-index:3;display:flex;align-items:center;gap:1vw;padding:1.6vh 2vw;font-size:clamp(11px,1.1vw,20px)}
@@ -73,9 +73,12 @@ img.av{background:rgba(255,248,236,.92)}
 .battery{width:min(62vw,950px);height:7vh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;border:4px solid var(--cream);position:relative}
 .battery i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .3s}
 .battery b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,2vw,36px);color:var(--cream);text-shadow:0 2px 8px rgba(0,0,0,.7)}
-.ctl{position:fixed;right:1vw;bottom:1vh;z-index:20;display:flex;gap:4px;align-items:center;background:var(--glass);border-radius:99px;padding:5px 10px;opacity:.3;transition:opacity .3s}
+.ctl{position:fixed;right:1vw;bottom:1vh;z-index:20;display:flex;gap:4px;align-items:center;background:var(--glass);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:5px 10px;opacity:.6;transition:opacity .3s;max-width:70vw}
 .ctl:hover{opacity:1}
-.ctl button{background:none;color:var(--cream);font-size:15px;padding:5px 8px;border-radius:99px}
+.ctl button{background:none;color:var(--cream);font-size:13px;padding:6px 10px;border-radius:99px;white-space:nowrap}
+.ctl button.nx{background:var(--acc);color:var(--ink);font-weight:600;max-width:22vw;overflow:hidden;text-overflow:ellipsis}
+.ctl button.rs{color:#ffb3c9}
+.ctl .sep{width:1px;height:18px;background:rgba(255,255,255,.25);margin:0 4px}
 .ctl button:hover{background:rgba(255,255,255,.15)}
 .ctl input{width:90px;accent-color:var(--acc)}
 .bigbtn{background:var(--acc);color:var(--ink);font-weight:800;font-size:clamp(14px,1.5vw,28px);padding:1.6vh 2.6vw;border-radius:99px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
@@ -214,7 +217,7 @@ details summary{cursor:pointer;font-weight:600}
    Гра = список етапів з аркуша «Етапи» таблиці. Кожен етап — готовий блок (див. BLOCKS нижче).
    Стан гри живе у Firebase (відсік ROOT). Тексти, музика, журнали — у таблиці через Apps Script. */
 const API = "https://script.google.com/macros/s/AKfycbxnTbD8tpjr6YFlDAo5BYxUt-jgfAuHPWVHKibckn3MlJTKCVWtTAPQbsleWv_WZEWl/exec";                // адреса Apps Script (таблиця); у тесті — 'MOCK'
-const BUILD = '1796824950965';          // мітка збірки: сторінка сама перевіряє, чи на сайті вже новіша версія
+const BUILD = '1796896681602';          // мітка збірки: сторінка сама перевіряє, чи на сайті вже новіша версія
 const FB = {"apiKey":"AIzaSyDePWs_XcksqmA2XAfi94u4xE_zVQJUTyA","authDomain":"valid-complex-494210-i3.firebaseapp.com","databaseURL":"https://valid-complex-494210-i3-default-rtdb.europe-west1.firebasedatabase.app","projectId":"valid-complex-494210-i3","storageBucket":"valid-complex-494210-i3.firebasestorage.app","messagingSenderId":"830130192536","appId":"1:830130192536:web:40c9929a94559d6e4310ed"};           // налаштування Firebase
 const ROOT = 'shuttle/';           // відсік цієї гри в базі Firebase
 if (API !== 'MOCK') setInterval(async () => { try { const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([0-9]+)'/); if (m && m[1] !== BUILD) { toast('🔄 Є нова версія гри — оновлюю…'); setTimeout(() => location.reload(), 1500); } } catch (e) {} }, 60000);
@@ -551,7 +554,7 @@ function viewKey() {
   const s = stg(st);
   if (isSh(s)) { base.push(MODE === 'player' ? '' : JSON.stringify(st.sh || ''), JSON.stringify(st.timer && st.timer.paused)); if (MODE !== 'player') base.push(JSON.stringify(AC), JSON.stringify(DOS)); else base.push(shPhoneKey(st), JSON.stringify(MYSEC || '')); }
   if (MODE === 'screen') {
-    base.push(players().map(p => p.id + p.n + ((PL[p.id] || {}).a || '')).join('|'));
+    base.push(!!st.timer, !!(st.timer && st.timer.paused), resetArm, players().map(p => p.id + p.n + ((PL[p.id] || {}).a || '')).join('|'));
     if (s && s.type === 'words') base.push(JSON.stringify(cloud(st.i)));
   } else if (MODE === 'pult') {
     base.push(players().map(p => p.id + p.n).join('|'), resetArm, (st.audio || {}).vol, !!(st.timer && st.timer.paused));
@@ -573,8 +576,12 @@ function renderScreen() {
     (st.hint && s && s.hint ? '<div class="hintb">💡 ' + esc(s.hint) + '</div>' : '') + (st.i && !isSh(s) ? stripHTML() : '') + '</div>';
   if (st.qr && st.i) h += '<div class="qrpop"><div id="qr2"></div>Приєднатися до гри</div>';
   const a = st.audio || {};
-  h += '<div class="ctl"><button data-c="back" title="Назад">◀</button><button data-c="next" title="' + esc(nextLabel(st)) + '">▶</button><button data-c="qr" title="QR-код">📱</button>' +
-    (musicAny() ? '<button data-c="music" title="Музика">' + (a.on ? '🔊' : '🔇') + '</button>' : '') + '<input type="range" min="0" max="100" id="svol" title="Гучність" value="' + (a.vol != null ? a.vol : FULL.vol) + '"></div>';
+  // Панель ведучої на екрані: назад, далі (з назвою кроку), пауза, QR, музика, гучність, нова гра
+  const nl = nextLabel(st);
+  h += '<div class="ctl"><button data-c="back" title="Назад">◀ Назад</button>' + (nl ? '<button class="nx" data-c="next" title="' + esc(nl) + '">' + esc(nl) + '</button>' : '') +
+    (st.timer ? '<button data-c="pause" title="Пауза таймера">' + (st.timer.paused ? '▶' : '⏸') + '</button>' : '') + '<span class="sep"></span><button data-c="qr" title="QR-код">📱</button>' +
+    (musicAny() ? '<button data-c="music" title="Музика">' + (a.on ? '🔊' : '🔇') + '</button>' : '') + '<input type="range" min="0" max="100" id="svol" title="Гучність" value="' + (a.vol != null ? a.vol : FULL.vol) + '">' +
+    '<span class="sep"></span><button class="rs" id="srst" title="Почати гру спочатку">🔄 Нова гра</button></div>';
   if (NEEDTAP) h += '<div class="tapme" id="tapme">🔊 Натисніть будь-де, щоб увімкнути звук</div>';
   $('#app').innerHTML = h;
   if (!st.i) drawQR('qr1', qrSize(0.42, 420)); else if (st.qr) drawQR('qr2', 170);
@@ -582,6 +589,7 @@ function renderScreen() {
   $$('[data-wspin]').forEach(b => b.onclick = () => HOST.spin());
   $$('[data-save]').forEach(b => b.onclick = savePhoto);
   const v = $('#svol'); if (v) v.onchange = () => HOST.vol(v.value);
+  const rb = $('#srst'); if (rb) rb.onclick = () => askReset(rb);
   const t = $('#tapme'); if (t) t.onclick = () => { NEEDTAP = false; if (AUD) AUD.play().catch(() => {}); render(true); };
   shEpiAnim();
 }
